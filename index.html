@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartFlame - Integrated Floor 1 Evacuation Simulation</title>
+  <style>
+    :root{
+      --bg: #fffaf1;
+      --bg-soft:#f6fbff;
+      --card:#ffffff;
+      --text:#2f3542;
+      --muted:#6b7280;
+      --brand:#ff7a45;
+      --brand-2:#ffb26b;
+      --green:#32c36c;
+      --cyan:#42c7ff;
+      --purple:#8b7cf6;
+      --danger:#ff5b5b;
+      --warning:#ffd166;
+      --shadow: 0 10px 30px rgba(48, 58, 82, .10);
+      --radius: 22px;
+      --border: 1px solid rgba(0,0,0,.06);
+    }
+
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,var(--bg) 0%, #fefefe 40%, var(--bg-soft) 100%);color:var(--text)}
+    a{text-decoration:none;color:inherit}
+    button,select,input,textarea{font:inherit}
+
+    .app{min-height:100vh;display:flex;flex-direction:column}
+
+    .topbar{
+      position:sticky;top:0;z-index:50;
+      background:rgba(255,255,255,.88);
+      backdrop-filter: blur(10px);
+      border-bottom:var(--border);
+      box-shadow:0 4px 18px rgba(0,0,0,.04);
+    }
+    .topbar-inner{
+      max-width:1450px;margin:0 auto;padding:14px 20px;
+      display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    }
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800}
+    .brand-badge{
+      width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+      background: radial-gradient(circle at 30% 30%, #ffd2b3, #ff8a4c 55%, #ff6347 100%);
+      box-shadow: inset 0 2px 8px rgba(255,255,255,.35), 0 8px 22px rgba(255,122,69,.35);
+      color:#fff;font-size:24px;
+    }
+    .nav{display:flex;gap:10px;flex-wrap:wrap}
+    .nav button{
+      border:none;background:#fff;padding:10px 14px;border-radius:999px;cursor:pointer;
+      box-shadow:var(--shadow);color:var(--text);transition:.2s ease;
+    }
+    .nav button:hover,.nav button.active{
+      background:linear-gradient(135deg,#fff4e8,#ffe3d0);
+      color:#aa4a18;transform:translateY(-1px);
+    }
+
+    .container{max-width:1450px;width:100%;margin:0 auto;padding:24px 20px 40px}
+    .section{display:none;animation:fadeIn .35s ease}
+    .section.active{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    .hero{
+      display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:center;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      border:var(--border);
+    }
+
+    .hero-card{padding:30px}
+    .mascot-wrap{
+      min-height:340px;padding:24px;display:grid;place-items:center;
+      background:
+        radial-gradient(circle at top right, rgba(255,178,107,.35), transparent 30%),
+        radial-gradient(circle at bottom left, rgba(66,199,255,.18), transparent 28%),
+        linear-gradient(160deg,#fff 0%,#fff5ec 100%);
+    }
+
+    .title{
+      font-size:clamp(2rem,4vw,3.5rem);
+      line-height:1.05;margin:0 0 12px;
+    }
+    .gradient-text{
+      background:linear-gradient(90deg,#ff6b45,#ff9f43,#ff5b5b);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+
+    .subtitle{color:var(--muted);font-size:1.05rem;line-height:1.7;margin-bottom:16px}
+    .pill-row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px}
+    .pill{
+      padding:9px 14px;border-radius:999px;background:#fff7f1;border:1px solid #ffe0cc;
+      color:#9c4e21;font-size:.92rem;font-weight:600;
+    }
+
+    .disclaimer{
+      margin-top:18px;padding:14px 16px;border-radius:16px;background:#fff7d6;
+      border:1px solid #ffe49c;color:#7a5a00;font-size:.92rem;
+    }
+
+    .btn{
+      border:none;cursor:pointer;border-radius:16px;padding:13px 18px;font-weight:700;transition:.2s ease;
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{
+      background:linear-gradient(135deg,#ff8a4c,#ff6b45);
+      color:white;box-shadow:0 10px 24px rgba(255,122,69,.35);
+    }
+    .btn-secondary{background:#eef7ff;color:#2367a0}
+    .btn-danger{background:#ffe3e3;color:#b42318}
+    .btn-ghost{background:#fff;color:var(--text);border:1px solid rgba(0,0,0,.08)}
+
+    .mini-note{font-size:.92rem;color:var(--muted)}
+    .small{font-size:.85rem;color:var(--muted)}
+
+    .input-layout,
+    .sim-layout{
+      display:grid;grid-template-columns:320px 1fr 360px;gap:18px;align-items:start;
+    }
+    .panel{padding:18px}
+    .panel h2,.panel h3{margin-top:0;margin-bottom:10px}
+
+    .field{margin-bottom:14px}
+    .field label{display:block;font-weight:700;margin-bottom:8px;font-size:.95rem}
+    .field select,.field textarea{
+      width:100%;border-radius:14px;border:1px solid rgba(0,0,0,.12);padding:12px 14px;background:#fff;
+    }
+    .field textarea{resize:vertical;min-height:100px}
+
+    .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+      background:#f8f9ff;color:#4d5aa7;border:1px solid #e1e7ff;font-size:.86rem;
+    }
+
+    .cute-loader{
+      display:none;margin-top:14px;padding:14px;border-radius:16px;background:#fff7f1;
+      border:1px dashed #ffcfb3;color:#9c4e21;
+    }
+    .cute-loader.active{display:block}
+    .dice{display:inline-block;animation:wiggle .8s infinite;margin-right:8px}
+    @keyframes wiggle{
+      0%,100%{transform:rotate(0)}
+      25%{transform:rotate(-12deg)}
+      50%{transform:rotate(10deg)}
+      75%{transform:rotate(-6deg)}
+    }
+
+    .map-panel{padding:14px}
+    .map-toolbar{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;
+    }
+
+    .warning-badge{
+      display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;
+      background:#fff2f2;color:#b42318;border:1px solid #ffc8c8;font-weight:700;font-size:.9rem;
+    }
+
+    .view-toggle{
+      display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;
+    }
+    .toggle-btn{
+      border:none;cursor:pointer;padding:9px 12px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.08);
+      font-weight:700;color:#4b5563;
+    }
+    .toggle-btn.active{
+      background:linear-gradient(135deg,#e9fbff,#def7ff);
+      color:#126b90;border-color:#bee8f8;
+    }
+
+    .map-grid{
+      display:grid;grid-template-columns:1fr;gap:16px;
+    }
+    .map-grid.dual{
+      grid-template-columns:1fr 1fr;
+    }
+
+    .map-card{
+      background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:22px;padding:12px;
+    }
+    .map-card h4{
+      margin:4px 0 10px;font-size:1rem;
+    }
+
+    .map-stage{
+      position:relative;width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;
+      background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.2)),#f4f7fb;
+      border:1px solid rgba(0,0,0,.08);
+    }
+    .map-stage img{
+      width:100%;height:100%;object-fit:contain;display:block;background:#fff;
+    }
+    .map-stage svg{
+      position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
+    }
+
+    .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .legend-item{
+      display:flex;align-items:center;gap:8px;background:#fff;padding:8px 12px;border-radius:999px;
+      border:1px solid rgba(0,0,0,.08);font-size:.86rem;color:var(--muted);
+    }
+    .dot{width:12px;height:12px;border-radius:999px;display:inline-block}
+
+    .routes-list{display:grid;gap:12px}
+    .route-card{
+      padding:14px;border-radius:18px;border:1px solid rgba(0,0,0,.08);
+      background:linear-gradient(180deg,#fff,#fffaf7);
+    }
+    .route-card.best{
+      border-color:#ffd08f;box-shadow:0 10px 30px rgba(255,176,77,.18);background:linear-gradient(180deg,#fffaf1,#fff);
+    }
+    .route-head{
+      display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px;
+    }
+    .route-badges{display:flex;gap:8px;flex-wrap:wrap}
+    .badge{
+      display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:.78rem;font-weight:800;
+    }
+    .badge.star{background:#fff4cf;color:#8a6500}
+    .badge.alt{background:#eef2ff;color:#4655c7}
+    .badge.safe{background:#eafaf0;color:#18794e}
+
+    .score-row{
+      display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0;
+    }
+    .score-box{
+      border-radius:14px;background:#f8fafc;padding:10px;font-size:.86rem;color:var(--muted);
+    }
+    .score-box strong{display:block;color:var(--text);font-size:1rem;margin-top:4px}
+
+    .learning-panel{
+      margin-top:14px;padding:14px;border-radius:18px;background:#f4fbff;
+      border:1px solid #d8efff;color:#215b85;font-size:.92rem;line-height:1.6;
+    }
+
+    .feedback-rank-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px;
+    }
+    .feedback-rank-card{
+      border-radius:16px;border:1px solid rgba(0,0,0,.08);background:linear-gradient(180deg,#fffdf7,#ffffff);
+      padding:12px 14px;box-shadow:0 8px 18px rgba(48,58,82,.06);
+    }
+    .feedback-rank-card.best{
+      border-color:#ffd08f;background:linear-gradient(180deg,#fff7db,#ffffff);
+      box-shadow:0 10px 24px rgba(255,176,77,.16);
+    }
+    .rank-number{
+      display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;
+      background:#fff4cf;color:#8a6500;font-weight:900;margin-right:8px;
+    }
+    .route-card{transition:transform .18s ease, box-shadow .18s ease;}
+    .route-card.best{transform:translateY(-2px);}
+
+    .stats-grid{
+      display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;
+    }
+    .stat{
+      background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:14px;box-shadow:var(--shadow);
+    }
+    .stat .big{font-size:1.5rem;font-weight:800;margin-top:6px}
+
+    .feedback-stars{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+    .star-btn{
+      width:42px;height:42px;border-radius:14px;border:none;cursor:pointer;background:#fff3cf;font-size:20px;transition:.15s ease;
+    }
+    .star-btn.active{background:#ffd166;transform:translateY(-1px)}
+
+    table{width:100%;border-collapse:collapse;font-size:.92rem}
+    th,td{padding:12px 10px;border-bottom:1px solid rgba(0,0,0,.08);text-align:left;vertical-align:top}
+    th{background:#fff8f0;position:sticky;top:0}
+
+    .table-wrap{
+      overflow:auto;max-height:520px;border-radius:18px;border:1px solid rgba(0,0,0,.08);
+    }
+
+    .about-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+    .footer-note{text-align:center;color:var(--muted);margin-top:24px;font-size:.88rem}
+
+    .route-line{
+      fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12 8;animation:dash 12s linear infinite;
+    }
+    @keyframes dash{to{stroke-dashoffset:-220}}
+    .route-draw{
+      animation:drawRoute 1.8s ease forwards;stroke-dasharray:1600;stroke-dashoffset:1600;
+    }
+    @keyframes drawRoute{to{stroke-dashoffset:0}}
+    .best-glow{
+      filter:drop-shadow(0 0 6px rgba(66,199,255,.8)) drop-shadow(0 0 16px rgba(66,199,255,.45));
+    }
+    .fire-pulse{animation:firePulse 1.2s ease-in-out infinite;transform-origin:center}
+    @keyframes firePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+    .user-bob{animation:bob 1.6s ease-in-out infinite;transform-origin:center}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .soft-float{animation:softFloat 3s ease-in-out infinite}
+    @keyframes softFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+    .compare-note{
+      margin-top:12px;padding:12px 14px;border-radius:16px;background:#f7fbff;border:1px solid #ddecff;color:#2d5f8b;font-size:.9rem;
+    }
+
+    @media (max-width: 1150px){
+      .input-layout,.sim-layout{grid-template-columns:1fr}
+      .hero{grid-template-columns:1fr}
+      .about-grid{grid-template-columns:1fr}
+      .map-grid.dual{grid-template-columns:1fr}
+    }
+
+    @media (max-width: 700px){
+      .container{padding:18px 14px 30px}
+      .hero-card{padding:22px}
+      .stats-grid{grid-template-columns:1fr}
+      .score-row{grid-template-columns:1fr}
+      .map-stage{aspect-ratio:1/1}
+      .topbar-inner{padding:12px 14px}
+    }
+  
+
+/* ===== Integrated Floor 1 JSON Geometry Map ===== */
+.embedded-map-stage {
+  width: 100%;
+  background: rgba(255, 247, 223, 0.78);
+  border: 1px solid rgba(214, 197, 163, 0.7);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(255, 217, 128, 0.18);
+}
+#smartflame-map-container { width: 100%; max-width: 1000px; margin: 0 auto; position: relative; }
+#smartflame-map-container svg { width: 100%; height: auto; display: block; border-radius: 18px; }
+.embedded-map-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.embedded-map-status .status-mini {
+  border-radius: 16px;
+  background: #fffdf4;
+  border: 1px solid #fde68a;
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.embedded-map-status .status-mini strong { color: var(--text); }
+.tooltip {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  display: none;
+  max-width: 260px;
+  padding: 10px 12px;
+  background: rgba(30, 41, 59, 0.94);
+  color: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.24);
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+.tooltip b { color: #fef3c7; }
+@keyframes routeDash { to { stroke-dashoffset: -38; } }
+@keyframes bestRouteGlow { 0%,100% { filter: drop-shadow(0 0 7px rgba(34, 211, 238, .76)); } 50% { filter: drop-shadow(0 0 15px rgba(251, 191, 36, .92)); } }
+@keyframes firePulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.14); opacity: .82; } }
+@keyframes userBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes sparkleFade { 0% { opacity: .9; transform: scale(.35); } 55% { opacity: .65; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes warningPulse { 0%,100% { opacity: .95; } 50% { opacity: .58; } }
+@keyframes accessPop { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.floor-boundary { fill: #fffaf0; stroke: #e7d8b8; stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 8px 18px rgba(90, 70, 40, 0.12)); }
+.floor-outline { fill: none; stroke: #d6c5a3; stroke-width: 2; stroke-dasharray: 10 8; opacity: 0.55; }
+.hard-obstacle { fill: #f2d6c9; stroke: #c59b88; stroke-width: 2; stroke-linejoin: round; opacity: 0.9; filter: drop-shadow(0 4px 8px rgba(148, 99, 76, 0.14)); }
+.visual-obstacle { fill: #e5e7eb; stroke: #9ca3af; stroke-width: 1.5; stroke-dasharray: 8 6; stroke-linejoin: round; opacity: 0.35; }
+.candidate-area { fill: #dbeafe; stroke: #3b82f6; stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 4px 10px rgba(59, 130, 246, 0.25)); cursor: help; transition: opacity .15s ease, filter .15s ease; }
+.candidate-area:hover { opacity: 0.95; filter: drop-shadow(0 0 13px rgba(59, 130, 246, 0.38)); }
+.candidate-subarea { fill: #fed7aa; stroke: #c2410c; stroke-width: 1.6; stroke-linejoin: round; opacity: 0.58; }
+.access-point { fill: #92400e; stroke: #fff7ed; stroke-width: 3; filter: drop-shadow(0 2px 5px rgba(146, 64, 14, .24)); transform-box: fill-box; transform-origin: center; animation: accessPop 2.4s ease-in-out infinite; }
+.sub-access-point { fill: #b45309; stroke: #fff7ed; stroke-width: 2; opacity: .82; }
+.exit-point { fill: #22c55e; stroke: white; stroke-width: 4; filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.7)); }
+.stair-connection { fill: #a78bfa; stroke: white; stroke-width: 4; filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.55)); }
+.disabled-area { fill: rgba(254, 202, 202, 0.82); stroke: #dc2626; stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 5px 12px rgba(220, 38, 38, 0.16)); }
+.disabled-cross { stroke: #dc2626; stroke-width: 5; stroke-linecap: round; }
+.warning-badge { animation: warningPulse 1.5s ease-in-out infinite; }
+.best-route { fill: none; stroke: url(#bestRouteGradient); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 18 10; animation: routeDash 1.2s linear infinite, bestRouteGlow 2.1s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8)); }
+.alt-route { fill: none; stroke: #94a3b8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 12 10; opacity: 0.45; animation: routeDash 1.6s linear infinite; }
+.map-label { font-size: 14px; font-weight: 900; fill: #374151; pointer-events: none; }
+.map-label-small { font-size: 11px; font-weight: 760; fill: #64748b; pointer-events: none; }
+.label-chip rect { fill: rgba(255,255,255,0.76); stroke: rgba(148, 163, 184, 0.35); stroke-width: 1; }
+.label-chip text { font-size: 12px; font-weight: 900; fill: #334155; }
+.label-chip-small text { font-size: 10px; font-weight: 800; fill: #64748b; }
+.exit-label { font-size: 12px; font-weight: 950; fill: #166534; pointer-events: none; }
+.node-label { font-size: 11px; font-weight: 950; fill: #1f2937; pointer-events: none; }
+.route-badge text { font-weight: 950; }
+.fire-marker { animation: firePulse 1s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.user-marker { animation: userBob 1.5s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.success-sparkle { animation: sparkleFade .9s ease-out forwards; transform-origin: center; transform-box: fill-box; }
+@media (max-width: 700px){ .embedded-map-status{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">🔥</div>
+        <div>
+          <div style="font-size:1.15rem;">SmartFlame</div>
+          <div class="small">Cute Library Fire Evacuation Simulation · Floor 1 Only</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-section="home">Home</button>
+        <button class="nav-btn" data-section="input">Simulation</button>
+        <button class="nav-btn" data-section="feedbackData">Feedback Data</button>
+        <button class="nav-btn" data-section="about">About</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="home" class="section active">
+      <div class="hero">
+        <div class="card hero-card">
+          <h1 class="title">Meet <span class="gradient-text">SmartFlame</span> ✨</h1>
+          <p class="subtitle">
+            A cute, game-style first-floor library fire evacuation simulation for a student course project.
+            Users choose one fixed Floor 1 location, the system randomly generates a fire point,
+            and SmartFlame compares several coordinate-based evacuation routes on the digital geometry map.
+          </p>
+
+          <div class="pill-row">
+            <span class="pill">🎮 Game-like route animation</span>
+            <span class="pill">🗺️ JSON-driven SVG map</span>
+            <span class="pill">💬 localStorage feedback</span>
+            <span class="pill">📍 Floor 1 only</span>
+          </div>
+
+          <button class="btn btn-primary" id="startBtn">Start Evacuation Simulation</button>
+
+          <div class="disclaimer">
+            <strong>Disclaimer:</strong> This is a simulation demo. In a real emergency, follow official safety instructions.
+          </div>
+        </div>
+
+        <div class="card mascot-wrap">
+          <svg viewBox="0 0 380 320" width="100%" height="100%" aria-label="Cute SmartFlame mascot">
+            <defs>
+              <linearGradient id="flameGrad" x1="0" x2="1">
+                <stop offset="0%" stop-color="#ffb26b"/>
+                <stop offset="55%" stop-color="#ff7a45"/>
+                <stop offset="100%" stop-color="#ff5b5b"/>
+              </linearGradient>
+            </defs>
+            <g class="soft-float">
+              <circle cx="190" cy="165" r="116" fill="#fff3e9"/>
+              <path d="M190 68 C210 90,228 101,228 130 C228 153,214 171,190 178 C167 172,152 154,152 132 C152 108,167 94,178 82 C185 74,187 70,190 68Z" fill="url(#flameGrad)"/>
+              <path d="M190 100 C199 111,207 120,207 137 C207 152,198 162,190 166 C179 160,173 150,173 137 C173 124,181 114,190 100Z" fill="#ffd166"/>
+              <circle cx="178" cy="138" r="5" fill="#3b2f2f"/>
+              <circle cx="202" cy="138" r="5" fill="#3b2f2f"/>
+              <path d="M178 153 Q190 163 202 153" stroke="#3b2f2f" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <rect x="138" y="194" width="104" height="60" rx="20" fill="#ffffff" stroke="#ffd7c2"/>
+              <circle cx="160" cy="223" r="10" fill="#42c7ff"/>
+              <rect x="168" y="217" width="48" height="12" rx="6" fill="#cdefff"/>
+              <path d="M218 217 l18 -12 l0 24 z" fill="#32c36c"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="input" class="section">
+      <div class="input-layout">
+        <aside class="card panel">
+          <h2>1. Choose Location</h2>
+          <p class="mini-note">This integrated version uses only the final Floor 1 JSON geometry map.</p>
+
+          <div class="field">
+            <label for="floorSelect">Current Floor</label>
+            <select id="floorSelect" disabled><option value="F1">First Floor Only</option></select>
+          </div>
+
+          <div class="field">
+            <label for="locationSelect">Current Location</label>
+            <select id="locationSelect"></select>
+          </div>
+
+          <button class="btn btn-primary" id="generateScenarioBtn">Generate Fire Scenario</button>
+
+          <div class="cute-loader" id="scenarioLoader">
+            <span class="dice">🎲</span>
+            Rolling cute danger dice... SmartFlame is choosing a random Floor 1 fire point!
+          </div>
+
+          <div id="scenarioSummary" style="margin-top:14px;"></div>
+
+          <div class="learning-panel" style="margin-top:16px;">
+            <strong>Recommendation Learning Loop</strong><br>
+            Initial rule: shortest valid route from access point<br>
+            After feedback: route score adjusted by user ratings and comments
+          </div>
+        </aside>
+
+        <section class="card panel">
+          <h2>How SmartFlame Works</h2>
+
+          <div class="stats-grid">
+            <div class="stat"><div>Current mode</div><div class="big">Floor 1</div></div>
+            <div class="stat"><div>Route logic</div><div class="big">JSON + Mock</div></div>
+            <div class="stat"><div>Future API</div><div class="big">Python</div></div>
+          </div>
+
+          <div style="margin-top:18px;line-height:1.8;color:var(--muted)">
+            <p>• The user selects only a <strong>Floor 1 current location</strong>.</p>
+            <p>• The <strong>fire location is randomly generated</strong> from fixed candidate areas.</p>
+            <p>• The embedded map is generated from <strong>floor1 geometry JSON</strong>, not external map images.</p>
+            <p>• Routes are drawn from coordinate points and prepared for a future <strong>Flask /api/route</strong> response.</p>
+            <p>• <strong>Group Study routes</strong> must leave through one of the two group access points.</p>
+            <p>• <strong>Do not use elevators</strong> during fire evacuation.</p>
+          </div>
+
+          <div class="disclaimer">
+            This is a simulation demo. In a real emergency, follow official safety instructions.
+          </div>
+        </section>
+
+        <aside class="card panel">
+          <h2>Fixed Floor 1 Points</h2>
+          <p class="mini-note">These points come from the final Floor 1 geometry file.</p>
+          <div id="samplePointList"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="simulation" class="section">
+      <div class="sim-layout">
+        <aside class="card panel">
+          <h2>Scenario Info</h2>
+          <div id="simScenarioCard"></div>
+          <p id="scenario-text" class="mini-note" style="margin-top:12px;line-height:1.6;"></p>
+          <hr style="border:none;border-top:1px solid rgba(0,0,0,.08);margin:16px 0;">
+          <button class="btn btn-secondary" id="rerunBtn">Generate New Scenario</button>
+          <button class="btn btn-ghost" id="goFeedbackBtn" style="margin-top:10px;width:100%;">Go to Feedback</button>
+
+          <div class="compare-note">
+            <strong>Updated scope:</strong><br>
+            This version removes the previous four-floor generation mode and focuses on the final <strong>First Floor</strong> map only.
+          </div>
+        </aside>
+
+        <section class="card map-panel">
+          <div class="map-toolbar">
+            <div>
+              <h2 style="margin:0;">First Floor Simulation Map</h2>
+              <div class="mini-note">Embedded JSON-driven SVG geometry map</div>
+            </div>
+            <div class="warning-badge">🚫 Do not use elevators during fire evacuation.</div>
+          </div>
+
+          <div class="embedded-map-status">
+            <div class="status-mini"><strong>Route Result</strong><br><span id="route-text">Generate a scenario to draw coordinate-based routes.</span></div>
+            <div class="status-mini"><strong>Route Explanation</strong><br><span id="explanation-text">This route avoids hard obstacles, disabled elevator areas, and the fire zone. Group Study routes must first leave through one of the two group access points.</span></div>
+          </div>
+
+          <div class="embedded-map-stage">
+            <div id="smartflame-map-container"></div>
+          </div>
+
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#42c7ff"></span>User Start</span>
+            <span class="legend-item"><span class="dot" style="background:#ff6b45"></span>Fire Point</span>
+            <span class="legend-item"><span class="dot" style="background:#32c36c"></span>Emergency Exit</span>
+            <span class="legend-item"><span class="dot" style="background:#92400e"></span>Access Point</span>
+            <span class="legend-item"><span class="dot" style="background:#5eead4"></span>Best Route</span>
+            <span class="legend-item"><span class="dot" style="background:#8b7cf6"></span>Alternative Route</span>
+          </div>
+        </section>
+
+        <aside class="card panel">
+          <h2>Route Choice Panel</h2>
+          <div id="routeCards" class="routes-list"></div>
+
+          <div class="learning-panel">
+            <strong>Recommendation Learning Loop</strong><br>
+            • Initial rule: shortest valid route from coordinate points<br>
+            • Feedback ratings automatically re-sort later route recommendations<br>
+            • Higher recommendation score means a better route
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="feedback" class="section">
+      <div class="input-layout">
+        <aside class="card panel">
+          <h2>Route Completed 🎉</h2>
+          <div id="feedbackSummary"></div>
+          <div class="disclaimer" style="margin-top:14px;">
+            This is a simulation demo. In a real emergency, follow official safety instructions.
+          </div>
+        </aside>
+
+        <section class="card panel">
+          <h2>Leave Feedback</h2>
+
+          <div class="field">
+            <label for="feedbackRouteSelect">Which route did you choose?</label>
+            <select id="feedbackRouteSelect">
+              <option value="A">Route A</option>
+              <option value="B">Route B</option>
+              <option value="C">Route C</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Rating</label>
+            <div class="feedback-stars" id="starWrap"></div>
+          </div>
+
+          <div class="field">
+            <label for="commentInput">Comment</label>
+            <textarea id="commentInput" placeholder="Example: Route A stayed farther away from the fire point and felt clearer."></textarea>
+          </div>
+
+          <button class="btn btn-primary" id="submitFeedbackBtn">Submit Feedback</button>
+          <div id="feedbackMessage" style="margin-top:14px;"></div>
+        </section>
+
+        <aside class="card panel">
+          <h2>Why Feedback Matters</h2>
+          <p class="subtitle" style="font-size:.95rem;">
+            This prototype stores comments locally and uses ratings to slightly adjust later route ranking.
+          </p>
+          <div class="learning-panel">
+            Future version: feedback comments can be classified as clear / confusing / blocked / crowded and used to refine route recommendation weights.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="feedbackData" class="section">
+      <div class="card panel">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
+          <div>
+            <h2>Saved Feedback Data</h2>
+            <p class="mini-note">Stored in browser localStorage for demo purposes.</p>
+          </div>
+          <button class="btn btn-danger" id="clearDataBtn">Clear Demo Data</button>
+        </div>
+
+        <div id="feedbackRankingPanel" class="feedback-rank-grid"></div>
+
+        <div class="table-wrap" style="margin-top:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th><th>Floor</th><th>Start</th><th>Fire</th><th>Route</th><th>Rating</th><th>Comment</th><th>Route Score</th>
+              </tr>
+            </thead>
+            <tbody id="feedbackTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="section">
+      <div class="about-grid">
+        <div class="card panel">
+          <h2>About SmartFlame</h2>
+          <p class="subtitle" style="font-size:1rem;">
+            SmartFlame is a student prototype for visualising library fire evacuation routes. This integrated version keeps the original cute interface design but replaces the old four-floor placeholder map logic with the final Floor 1 JSON-driven map module.
+          </p>
+          <div class="chip-list">
+            <span class="chip">HTML/CSS/JS</span>
+            <span class="chip">SVG Geometry</span>
+            <span class="chip">Local Feedback</span>
+            <span class="chip">Prepared for Python API</span>
+          </div>
+        </div>
+        <div class="card panel">
+          <h2>Current Limitations</h2>
+          <p class="subtitle" style="font-size:1rem;">
+            Routes shown here are mock coordinate routes for demonstration. The next technical step is to connect the same route format to a Flask backend that calculates the shortest valid polyline using the geometry obstacles and access points.
+          </p>
+          <div class="disclaimer">
+            This is a simulation demo. In a real emergency, follow official safety instructions.
+          </div>
+        </div>
+      </div>
+      <div class="footer-note">SmartFlame · Floor 1 Integrated Prototype</div>
+    </section>
+  </main>
+</div>
+
+<div id="tooltip" class="tooltip"></div>
+
+<script id="floor1-geometry-data" type="application/json">
+{
+  "floorId": "F1",
+  "canvas": {
+    "width": 1000,
+    "height": 1100,
+    "coordinateSystem": "image_pixel",
+    "reference_images": [
+      "IMG_5194.jpg",
+      "floor1_reference_Details1.jpg"
+    ]
+  },
+  "floorBoundary": {
+    "id": "F1_BOUNDARY",
+    "polygon": [
+      [
+        15,
+        250
+      ],
+      [
+        220,
+        185
+      ],
+      [
+        430,
+        135
+      ],
+      [
+        580,
+        95
+      ],
+      [
+        780,
+        35
+      ],
+      [
+        930,
+        5
+      ],
+      [
+        995,
+        285
+      ],
+      [
+        835,
+        255
+      ],
+      [
+        845,
+        430
+      ],
+      [
+        905,
+        430
+      ],
+      [
+        905,
+        685
+      ],
+      [
+        780,
+        685
+      ],
+      [
+        780,
+        740
+      ],
+      [
+        875,
+        740
+      ],
+      [
+        875,
+        1015
+      ],
+      [
+        540,
+        1015
+      ],
+      [
+        520,
+        1045
+      ],
+      [
+        85,
+        1045
+      ],
+      [
+        85,
+        760
+      ],
+      [
+        70,
+        450
+      ],
+      [
+        15,
+        250
+      ]
+    ],
+    "notes": "Boundary revised to include all candidate areas and accessPoints, including the full lower-left/lower-middle Group Study Rooms area and the upper Public Reading/Compact Stacks polygons. It remains an approximate outer floor boundary for pathfinding validation."
+  },
+  "walkableRule": {
+    "rule": "white_areas_inside_boundary_only",
+    "description": "Only white areas inside the black boundary are walkable. Routes must stay inside the floorBoundary and avoid hard obstacle polygons, disabledAreas, non-selected candidateArea polygons, and the selected fire candidate polygon. visualObstacleOnly areas are for display/reference and should not be used as hard collision blockers."
+  },
+  "candidateAreas": [
+    {
+      "id": "AREA_F1_COMPACT_STACKS",
+      "nodeId": "F1_COMPACT_STACKS",
+      "label": "Compact Stacks",
+      "polygon": [
+        [
+          20,
+          260
+        ],
+        [
+          210,
+          200
+        ],
+        [
+          240,
+          280
+        ],
+        [
+          50,
+          340
+        ]
+      ],
+      "accessPoint": [
+        220,
+        290
+      ],
+      "selectable": true,
+      "fireCandidate": true,
+      "notes": ""
+    },
+    {
+      "id": "AREA_F1_PUBLIC_READING",
+      "nodeId": "F1_PUBLIC_READING",
+      "label": "Public Reading Area",
+      "polygon": [
+        [
+          780,
+          50
+        ],
+        [
+          920,
+          20
+        ],
+        [
+          980,
+          280
+        ],
+        [
+          820,
+          240
+        ]
+      ],
+      "accessPoint": [
+        810,
+        250
+      ],
+      "selectable": true,
+      "fireCandidate": true,
+      "notes": ""
+    },
+    {
+      "id": "AREA_F1_COMPUTER_CLASSROOM",
+      "nodeId": "F1_COMPUTER_CLASSROOM",
+      "label": "Computer Classroom",
+      "polygon": [
+        [
+          750,
+          580
+        ],
+        [
+          880,
+          580
+        ],
+        [
+          880,
+          670
+        ],
+        [
+          750,
+          670
+        ]
+      ],
+      "accessPoint": [
+        745,
+        625
+      ],
+      "selectable": true,
+      "fireCandidate": true,
+      "notes": ""
+    },
+    {
+      "id": "AREA_F1_GROUP_STUDY_ROOM",
+      "nodeId": "F1_GROUP_STUDY_ROOM",
+      "label": "Group Study Rooms",
+      "collisionMode": "use_subAreas_only",
+      "polygon": [
+        [100, 780],
+        [485, 780],
+        [485, 970],
+        [100, 970]
+      ],
+      "accessPoint": [140, 785],
+      "accessPoints": [
+        [140, 785],
+        [485, 885]
+      ],
+      "primaryAccessPoint": [140, 785],
+      "selectable": true,
+      "fireCandidate": true,
+      "notes": "Main grouping envelope for study rooms. Routes starting from Group Study Rooms must pass through one of the two outer group access points before leaving the whole area.",
+      "subAreas": [
+        {
+          "id": "F1_GSTUDY_CLUSTER_LEFT",
+          "label": "Study Cluster Left",
+          "polygon": [[160, 810],[250, 810],[250, 875],[160, 875]],
+          "accessPoint": [205, 885]
+        },
+        {
+          "id": "F1_GSTUDY_CLUSTER_CENTER",
+          "label": "Study Cluster Center",
+          "polygon": [[275, 800],[380, 800],[380, 865],[275, 865]],
+          "accessPoint": [328, 875]
+        },
+        {
+          "id": "F1_GSTUDY_CLUSTER_RIGHT",
+          "label": "Study Cluster Right",
+          "polygon": [[405, 790],[475, 790],[475, 855],[405, 855]],
+          "accessPoint": [440, 865]
+        },
+        {
+          "id": "F1_GSTUDY_SIDE_1",
+          "label": "Study Room Side 1",
+          "polygon": [[105, 865],[145, 865],[145, 910],[105, 910]],
+          "accessPoint": [150, 885]
+        },
+        {
+          "id": "F1_GSTUDY_SIDE_2",
+          "label": "Study Room Side 2",
+          "polygon": [[105, 915],[145, 915],[145, 960],[105, 960]],
+          "accessPoint": [150, 935]
+        }
+      ]
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "OBS_F1_EXHIBITION_ROOM",
+      "label": "Exhibition Room",
+      "type": "exhibition",
+      "polygon": [
+        [
+          250,
+          185
+        ],
+        [
+          430,
+          140
+        ],
+        [
+          470,
+          245
+        ],
+        [
+          290,
+          305
+        ]
+      ],
+      "visualObstacleOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "OBS_F1_REFERENCE_COLLECTION",
+      "label": "Reference Collection",
+      "type": "reference_collection",
+      "polygon": [
+        [
+          640,
+          75
+        ],
+        [
+          780,
+          40
+        ],
+        [
+          820,
+          200
+        ],
+        [
+          720,
+          230
+        ]
+      ],
+      "visualObstacleOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "OBS_F1_OFFICE",
+      "label": "Office",
+      "type": "office",
+      "polygon": [
+        [
+          545,
+          745
+        ],
+        [
+          860,
+          745
+        ],
+        [
+          860,
+          990
+        ],
+        [
+          545,
+          990
+        ]
+      ],
+      "visualObstacleOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "OBS_F1_LEARNING_COMMONS",
+      "label": "Learning Commons",
+      "type": "learning_commons",
+      "polygon": [
+        [
+          340,
+          870
+        ],
+        [
+          450,
+          860
+        ],
+        [
+          500,
+          910
+        ],
+        [
+          450,
+          960
+        ],
+        [
+          360,
+          950
+        ]
+      ],
+      "visualObstacleOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "OBS_F1_LEFT_BOOKSHELVES_AND_STACKS",
+      "label": "Left Stacks Visual Guide",
+      "type": "furniture_visual_guide",
+      "polygon": [
+        [
+          90,
+          360
+        ],
+        [
+          250,
+          320
+        ],
+        [
+          420,
+          620
+        ],
+        [
+          200,
+          700
+        ]
+      ],
+      "visualObstacleOnly": true,
+      "notes": "Visual aid for stacks, not a pathfinding blocker."
+    },
+    {
+      "id": "OBS_F1_CENTRAL_TABLES",
+      "label": "Central Seating Visual Guide",
+      "type": "furniture_visual_guide",
+      "polygon": [
+        [
+          450,
+          480
+        ],
+        [
+          750,
+          480
+        ],
+        [
+          750,
+          720
+        ],
+        [
+          450,
+          720
+        ]
+      ],
+      "visualObstacleOnly": true,
+      "notes": "Visual aid for seating, not a pathfinding blocker."
+    },
+    {
+      "id": "OBS_F1_PUBLIC_READING_TABLES",
+      "label": "Reading Tables Visual Guide",
+      "type": "furniture_visual_guide",
+      "polygon": [
+        [
+          800,
+          280
+        ],
+        [
+          980,
+          280
+        ],
+        [
+          980,
+          550
+        ],
+        [
+          800,
+          550
+        ]
+      ],
+      "visualObstacleOnly": true,
+      "notes": "Visual aid for reading area tables."
+    }
+  ],
+  "disabledAreas": [
+    {
+      "id": "F1_ELEVATOR_BANK",
+      "label": "Elevator Bank",
+      "type": "elevator",
+      "polygon": [
+        [
+          450,
+          230
+        ],
+        [
+          580,
+          190
+        ],
+        [
+          610,
+          260
+        ],
+        [
+          480,
+          300
+        ]
+      ],
+      "routeAllowed": false,
+      "notes": "Elevators cannot be used during fire evacuation."
+    }
+  ],
+  "namedWalkableAreas": [
+    {
+      "id": "F1_ATRIUM_WALKABLE",
+      "label": "Atrium / Central Stair Area",
+      "type": "atrium",
+      "polygon": [
+        [555, 290], [600, 300], [635, 330], [650, 375], [640, 420], [605, 455], [555, 470], [505, 455], [470, 420], [460, 375], [475, 330], [510, 300]
+      ],
+      "routeAllowed": true,
+      "notes": "Atrium is walkable and rendered as a circular central stair area. The stair connection lies inside this circle and is not a user/fire candidate area."
+    }
+  ],
+  "exits": [
+    {
+      "id": "F1_EXIT_LEFT",
+      "label": "Upper-left Emergency Exit",
+      "point": [
+        415,
+        175
+      ],
+      "type": "emergency_exit",
+      "notes": ""
+    },
+    {
+      "id": "F1_EXIT_RIGHT",
+      "label": "Upper-middle Emergency Exit",
+      "point": [
+        570,
+        140
+      ],
+      "type": "emergency_exit",
+      "notes": ""
+    },
+    {
+      "id": "F1_STAIR_ATRIUM",
+      "label": "Atrium Stair Connection",
+      "point": [
+        565,
+        305
+      ],
+      "type": "stair_connection",
+      "targetFloor": 2,
+      "notes": "This is a stair connection near the Atrium, not a normal external main entrance."
+    }
+  ],
+  "algorithmNotes": {
+    "recommendedAlgorithm": "visibility_graph_with_dijkstra",
+    "startPointRule": "Use the selected candidate area's accessPoint as the route start point. If a candidate area exposes multiple accessPoints, pick one valid access point according to the route logic.",
+    "fireRule": "When a candidate area is selected as the fire location, add its polygon to the blocked set for that simulation. For F1_GROUP_STUDY_ROOM, block the relevant subArea polygons if more detailed fire simulation is used.",
+    "candidateAreaRule": "Routes must not pass through non-selected candidateArea polygons. Candidate areas are treated as room/area surfaces, not corridors.",
+    "groupStudyRule": "F1_GROUP_STUDY_ROOM is one frontend candidate area, but collision checking should use its subAreas only. Any route starting from Group Study Rooms must leave the grouped area through one of the two outer group access points.",
+    "visualObstacleRule": "Objects marked visualObstacleOnly=true are visual guides and should not be used as hard blockers in the pathfinding graph.",
+    "routeValidityRule": "A route segment is valid only if it stays inside floorBoundary and does not intersect hard obstacles, disabledAreas, non-selected candidateArea polygons, or the selected fire candidate polygon.",
+    "exitRule": "The algorithm should find the shortest valid polyline from the user accessPoint to the nearest valid emergency_exit or stair_connection.",
+    "elevatorRule": "Elevators cannot be used during fire evacuation."
+  },
+  "humanCheckItems": [
+    "Boundary has been expanded to include all candidateAreas, including the full F1_GROUP_STUDY_ROOM area and its subAreas; visually confirm the exact outer outline if higher precision is required.",
+    "Verify F1_STAIR_ATRIUM coordinates properly align with the stairs in the reference image.",
+    "Check if all accessPoints are comfortably within the walkable space of the floorBoundary.",
+    "Ensure the absence of F1_MAIN_ENTRANCE is intentional for First Floor pathfinding."
+  ]
+}
+</script>
+<script>
+var FLOOR1_GEOMETRY = JSON.parse(document.getElementById("floor1-geometry-data").textContent);
+
+    var SmartFlameMap = (function() {
+      var geometry = null;
+      var nodeIndex = {};
+      var currentRouteResult = null;
+      var currentStartNodeId = null;
+      var currentFireNodeId = null;
+      var userAnimating = false;
+
+      function svgNS() { return "http://www.w3.org/2000/svg"; }
+      function createSvgElement(tag, attrs) {
+        var el = document.createElementNS(svgNS(), tag);
+        Object.keys(attrs || {}).forEach(function(key) { el.setAttribute(key, attrs[key]); });
+        return el;
+      }
+      function pointsToString(points) { return (points || []).map(function(p) { return p[0] + "," + p[1]; }).join(" "); }
+      function polygonCentroid(points) {
+        var x = 0, y = 0;
+        (points || []).forEach(function(p) { x += p[0]; y += p[1]; });
+        return points && points.length ? [x / points.length, y / points.length] : [0, 0];
+      }
+      function distance(a, b) { var dx = a[0] - b[0], dy = a[1] - b[1]; return Math.sqrt(dx * dx + dy * dy); }
+      function midpoint(points) { return points && points.length ? points[Math.floor(points.length / 2)] : [0, 0]; }
+      function labelText(label, maxChars) { maxChars = maxChars || 22; return !label ? "" : (label.length <= maxChars ? label : label.slice(0, maxChars - 1) + "…"); }
+      function getLayer(id) { return document.getElementById(id); }
+
+      function buildNodeIndex(geom) {
+        nodeIndex = {};
+        (geom.candidateAreas || []).forEach(function(area) {
+          var basePoint = area.primaryAccessPoint || area.accessPoint || (area.accessPoints && area.accessPoints[0]) || polygonCentroid(area.polygon);
+          nodeIndex[area.nodeId] = { id: area.nodeId, label: area.label, point: basePoint, type: "candidate", area: area };
+        });
+        (geom.exits || []).forEach(function(exit) {
+          nodeIndex[exit.id] = { id: exit.id, label: exit.label, point: exit.point, type: exit.type, exit: exit };
+        });
+        (geom.namedWalkableAreas || []).forEach(function(area) {
+          nodeIndex[area.id] = { id: area.id, label: area.label, point: polygonCentroid(area.polygon), type: area.type, area: area };
+        });
+      }
+
+      function generateBaseSVG(geom) {
+        var canvas = geom.canvas;
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" id="floor1-svg" role="img" aria-label="SmartFlame Floor 1 JSON-driven evacuation map">
+            <defs>
+              <linearGradient id="bestRouteGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="52%" stop-color="#fbbf24"/>
+                <stop offset="100%" stop-color="#06b6d4"/>
+              </linearGradient>
+              <filter id="glowFilter" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <pattern id="visualHatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="12" height="12" fill="#e5e7eb" opacity="0.24"/>
+                <line x1="0" y1="0" x2="0" y2="12" stroke="#94a3b8" stroke-width="2" opacity="0.28"/>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="${canvas.width}" height="${canvas.height}" fill="#fff7df" rx="20"/>
+            <g id="boundary-layer"></g>
+            <g id="walkable-layer"></g>
+            <g id="visual-obstacle-layer"></g>
+            <g id="hard-obstacle-layer"></g>
+            <g id="candidate-layer"></g>
+            <g id="access-layer"></g>
+            <g id="disabled-layer"></g>
+            <g id="exit-layer"></g>
+            <g id="routes-layer"></g>
+            <g id="markers-layer"></g>
+            <g id="animation-layer"></g>
+            <g id="label-layer"></g>
+          </svg>`;
+      }
+
+      function tooltipHtml(area) {
+        var points = area.accessPoints && area.accessPoints.length ? area.accessPoints : (area.accessPoint ? [area.accessPoint] : []);
+        var access = points.length ? points.map(function(p){ return "[" + p.join(", ") + "]"; }).join(" · ") : "not set";
+        var extra = area.collisionMode ? "<br>Collision mode: " + area.collisionMode : "";
+        return "<b>" + area.label + "</b><br>Node: " + area.nodeId + "<br>Selectable: Yes<br>Fire candidate: Yes<br>Access point(s): " + access + extra;
+      }
+      function attachTooltip(el, area) {
+        var tip = document.getElementById("tooltip");
+        el.addEventListener("mousemove", function(evt) {
+          tip.innerHTML = tooltipHtml(area);
+          tip.style.display = "block";
+          tip.style.left = (evt.clientX + 14) + "px";
+          tip.style.top = (evt.clientY + 14) + "px";
+        });
+        el.addEventListener("mouseleave", function() { tip.style.display = "none"; });
+      }
+
+      function labelChip(layer, x, y, text, small) {
+        var width = Math.max(58, Math.min(180, text.length * (small ? 6.5 : 8.2) + 20));
+        var height = small ? 20 : 25;
+        var group = createSvgElement("g", { class: "label-chip" + (small ? " label-chip-small" : "") });
+        group.innerHTML = `<rect x="${x - width/2}" y="${y - height/2}" width="${width}" height="${height}" rx="${height/2}"/><text x="${x}" y="${y + (small ? 4 : 5)}" text-anchor="middle">${text}</text>`;
+        layer.appendChild(group);
+      }
+
+      function drawFloorBoundary(boundary) {
+        var layer = getLayer("boundary-layer");
+        if (!layer || !boundary) return;
+        layer.appendChild(createSvgElement("polygon", { points: pointsToString(boundary.polygon), class: "floor-boundary" }));
+        layer.appendChild(createSvgElement("polygon", { points: pointsToString(boundary.polygon), class: "floor-outline" }));
+      }
+
+      function drawNamedWalkableAreas(areas) {
+        var layer = getLayer("walkable-layer");
+        if (!layer) return;
+        (areas || []).forEach(function(area) {
+          var c = polygonCentroid(area.polygon);
+          if (area.id === "F1_ATRIUM_WALKABLE") {
+            layer.appendChild(createSvgElement("circle", { cx: c[0], cy: c[1], r: "95", fill: "#ede9fe", stroke: "#8b5cf6", "stroke-width": "3", opacity: "0.78" }));
+            layer.appendChild(createSvgElement("circle", { cx: c[0], cy: c[1], r: "76", fill: "none", stroke: "#a78bfa", "stroke-width": "2", opacity: "0.45", "stroke-dasharray": "8 6" }));
+            layer.appendChild(createSvgElement("circle", { cx: c[0], cy: c[1], r: "56", fill: "none", stroke: "#c4b5fd", "stroke-width": "2", opacity: "0.42" }));
+            labelChip(layer, c[0], c[1] + 40, "Atrium / stairs", true);
+          } else {
+            var poly = createSvgElement("polygon", { points: pointsToString(area.polygon), fill: "#ede9fe", stroke: "#8b5cf6", "stroke-width": "2.5", "stroke-linejoin": "round", opacity: "0.72" });
+            layer.appendChild(poly);
+            labelChip(layer, c[0], c[1] + 44, labelText(area.label, 22), true);
+          }
+        });
+      }
+
+      function drawObstacle(obstacle) {
+        var layer = getLayer(obstacle.visualObstacleOnly ? "visual-obstacle-layer" : "hard-obstacle-layer");
+        if (!layer) return;
+        var attrs = { points: pointsToString(obstacle.polygon), class: obstacle.visualObstacleOnly ? "visual-obstacle" : "hard-obstacle" };
+        if (obstacle.visualObstacleOnly) attrs.fill = "url(#visualHatch)";
+        var poly = createSvgElement("polygon", attrs);
+        layer.appendChild(poly);
+        var c = polygonCentroid(obstacle.polygon);
+        labelChip(layer, c[0], c[1], obstacle.visualObstacleOnly ? "visual guide" : labelText(obstacle.label, 20), true);
+      }
+      function drawObstacles(obstacles) { (obstacles || []).forEach(drawObstacle); }
+
+      function drawCandidateAreas(areas) {
+        var layer = getLayer("candidate-layer");
+        if (!layer) return;
+        (areas || []).forEach(function(area, idx) {
+          var poly = createSvgElement("polygon", { points: pointsToString(area.polygon), class: "candidate-area" });
+          var fills = ["#dbeafe", "#fed7d7", "#dcfce7", "#ffedd5"];
+          poly.setAttribute("fill", fills[idx % fills.length]);
+          attachTooltip(poly, area);
+          layer.appendChild(poly);
+          if (area.nodeId === "F1_GROUP_STUDY_ROOM" && area.subAreas) {
+            area.subAreas.forEach(function(sub) {
+              var subPoly = createSvgElement("polygon", { points: pointsToString(sub.polygon), class: "candidate-subarea" });
+              layer.appendChild(subPoly);
+              var sc = polygonCentroid(sub.polygon);
+              labelChip(layer, sc[0], sc[1], sub.label.replace("Study ", ""), true);
+            });
+          }
+          var c = polygonCentroid(area.polygon);
+          labelChip(layer, c[0], c[1] - 4, labelText(area.label, 25), false);
+          labelChip(layer, c[0], c[1] + 26, "selectable · fire candidate", true);
+        });
+      }
+
+      function drawAccessPoints(areas) {
+        var layer = getLayer("access-layer");
+        if (!layer) return;
+        function drawOne(point, isSub, label) {
+          var size = isSub ? 11 : 17;
+          layer.appendChild(createSvgElement("rect", { x: point[0] - size/2, y: point[1] - size/2, width: size, height: size, rx: "4", class: isSub ? "sub-access-point" : "access-point" }));
+          if (!isSub) labelChip(layer, point[0], point[1] - 20, label || "Access", true);
+        }
+        (areas || []).forEach(function(area) {
+          var mainPoints = area.accessPoints && area.accessPoints.length ? area.accessPoints : (area.accessPoint ? [area.accessPoint] : []);
+          mainPoints.forEach(function(pt, idx) {
+            var label = area.nodeId === "F1_GROUP_STUDY_ROOM" ? (idx === 0 ? "Group Access A" : "Group Access B") : "Access";
+            drawOne(pt, false, label);
+          });
+          if (area.nodeId === "F1_GROUP_STUDY_ROOM" && area.subAreas) {
+            area.subAreas.forEach(function(sub) {
+              if (sub.accessPoint) drawOne(sub.accessPoint, true);
+            });
+          }
+        });
+      }
+
+      function drawDisabledAreas(disabledAreas) {
+        var layer = getLayer("disabled-layer");
+        if (!layer) return;
+        (disabledAreas || []).forEach(function(area) {
+          layer.appendChild(createSvgElement("polygon", { points: pointsToString(area.polygon), class: "disabled-area" }));
+          var c = polygonCentroid(area.polygon), s = 25;
+          layer.appendChild(createSvgElement("line", { x1: c[0]-s, y1: c[1]-s, x2: c[0]+s, y2: c[1]+s, class: "disabled-cross" }));
+          layer.appendChild(createSvgElement("line", { x1: c[0]+s, y1: c[1]-s, x2: c[0]-s, y2: c[1]+s, class: "disabled-cross" }));
+          var badge = createSvgElement("g", { class: "warning-badge" });
+          badge.innerHTML = `<rect x="${c[0]-62}" y="${c[1]+38}" width="124" height="30" rx="15" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><text x="${c[0]}" y="${c[1]+58}" font-size="11" font-weight="950" text-anchor="middle" fill="#b45309">NO ELEVATOR</text>`;
+          layer.appendChild(badge);
+        });
+      }
+
+      function drawExits(exits) {
+        var layer = getLayer("exit-layer");
+        if (!layer) return;
+        (exits || []).forEach(function(exit) {
+          var p = exit.point, isStair = exit.type === "stair_connection";
+          var group = createSvgElement("g", { transform: "translate(" + p[0] + "," + p[1] + ")" });
+          if (isStair) {
+            group.innerHTML = `<circle cx="0" cy="0" r="27" class="stair-connection"/><path d="M-12 -10 H2 V-2 H12 V8 H-2 V0 H-14 Z" fill="#4f46e5" opacity="0.9"/><text x="0" y="46" class="exit-label" text-anchor="middle" fill="#4338ca">STAIR</text>`;
+          } else {
+            group.innerHTML = `<circle cx="0" cy="0" r="27" class="exit-point"/><rect x="-11" y="-15" width="22" height="30" rx="4" fill="#16a34a"/><circle cx="5" cy="0" r="2.4" fill="#bbf7d0"/><text x="0" y="46" class="exit-label" text-anchor="middle">EXIT</text>`;
+          }
+          layer.appendChild(group);
+          labelChip(layer, p[0], p[1] + 66, labelText(exit.label, 25), true);
+        });
+      }
+
+      function renderGeometry(geom) {
+        geometry = geom;
+        buildNodeIndex(geom);
+        var container = document.getElementById("smartflame-map-container");
+        if (!container) return;
+        container.innerHTML = generateBaseSVG(geom);
+        drawFloorBoundary(geom.floorBoundary);
+        drawNamedWalkableAreas(geom.namedWalkableAreas || []);
+        drawObstacles(geom.obstacles || []);
+        drawCandidateAreas(geom.candidateAreas || []);
+        drawAccessPoints(geom.candidateAreas || []);
+        drawDisabledAreas(geom.disabledAreas || []);
+        drawExits(geom.exits || []);
+        resetRoutes();
+        if (currentStartNodeId) drawUserMarker(currentStartNodeId);
+        if (currentFireNodeId) drawFireMarker(currentFireNodeId);
+        updateScenarioText();
+      }
+
+      function reset() {
+        currentRouteResult = null;
+        userAnimating = false;
+        renderGeometry(geometry || FLOOR1_GEOMETRY);
+        document.getElementById("route-text").textContent = "Routes reset. Generate a mock Python route to draw again.";
+        document.getElementById("explanation-text").textContent = "This route avoids hard obstacles, disabled elevator areas, and the fire zone. Route generated by Python algorithm later.";
+      }
+
+      function resetRoutes() {
+        ["routes-layer", "animation-layer"].forEach(function(id) { var layer = getLayer(id); if (layer) layer.innerHTML = ""; });
+      }
+
+      function drawUserMarker(nodeId) {
+        var node = nodeIndex[nodeId]; if (!node) return;
+        var layer = getLayer("markers-layer"); if (!layer) return;
+        var old = document.getElementById("user-marker"); if (old) old.remove();
+        var p = node.point;
+        var marker = createSvgElement("g", { id: "user-marker", class: "user-marker" });
+        marker.innerHTML = `<circle cx="${p[0]}" cy="${p[1]}" r="20" fill="#3b82f6" stroke="white" stroke-width="3" filter="url(#glowFilter)"/><circle cx="${p[0]}" cy="${p[1]-5}" r="6" fill="white"/><ellipse cx="${p[0]}" cy="${p[1]+6}" rx="7" ry="5" fill="white"/><text x="${p[0]}" y="${p[1]+38}" class="node-label" text-anchor="middle" fill="#1e40af">YOU</text>`;
+        layer.appendChild(marker);
+      }
+
+      function drawFireMarker(nodeId) {
+        var node = nodeIndex[nodeId]; if (!node) return;
+        var layer = getLayer("markers-layer"); if (!layer) return;
+        var old = document.getElementById("fire-marker"); if (old) old.remove();
+        var p = node.point;
+        var marker = createSvgElement("g", { id: "fire-marker", class: "fire-marker" });
+        marker.innerHTML = `<circle cx="${p[0]}" cy="${p[1]}" r="28" fill="#fecaca" stroke="#ef4444" stroke-width="3"/><circle cx="${p[0]}" cy="${p[1]}" r="42" fill="none" stroke="#ef4444" stroke-width="2" opacity="0.28"/><g transform="translate(${p[0]-12},${p[1]-15})"><path d="M12 0 C12 0 4 10 4 17 C4 22 8 25 12 25 C16 25 20 22 20 17 C20 10 12 0 12 0 Z" fill="#f97316"/><path d="M12 8 C12 8 8 12 8 17 C8 20 10 21 12 21 C14 21 16 20 16 17 C16 12 12 8 12 8 Z" fill="#fbbf24"/></g><text x="${p[0]}" y="${p[1]+52}" class="node-label" text-anchor="middle" fill="#dc2626">FIRE</text>`;
+        layer.appendChild(marker);
+      }
+
+      function setScenario(startNodeId, fireNodeId) {
+        currentStartNodeId = startNodeId; currentFireNodeId = fireNodeId;
+        var markerLayer = getLayer("markers-layer"); if (markerLayer) markerLayer.innerHTML = "";
+        drawUserMarker(startNodeId); drawFireMarker(fireNodeId); updateScenarioText();
+      }
+
+      function drawRouteObject(route, isBest) {
+        var layer = getLayer("routes-layer");
+        if (!layer || !route || !route.points || route.points.length < 2) return;
+        var polyline = createSvgElement("polyline", { points: pointsToString(route.points), id: "route-" + route.routeId, class: isBest ? "best-route" : "alt-route", "data-route-id": route.routeId });
+        layer.appendChild(polyline);
+        var mid = midpoint(route.points);
+        var badge = createSvgElement("g", { class: "route-badge" });
+        var badgeText = isBest ? "BEST " + route.routeId : "ALT " + route.routeId;
+        var bg = isBest ? "#cffafe" : "#f3f4f6", fg = isBest ? "#0891b2" : "#64748b";
+        badge.innerHTML = `<rect x="${mid[0]-40}" y="${mid[1]-35}" width="80" height="24" rx="12" fill="${bg}" stroke="${fg}" stroke-width="2"/><text x="${mid[0]}" y="${mid[1]-18}" font-size="10" text-anchor="middle" fill="${fg}">${badgeText}</text>`;
+        layer.appendChild(badge);
+      }
+
+      function drawRouteResult(routeResult) {
+        if (!routeResult || routeResult.status !== "success") {
+          document.getElementById("route-text").textContent = "No valid route result was returned.";
+          return;
+        }
+        resetRoutes();
+        currentRouteResult = routeResult;
+        (routeResult.alternativeRoutes || []).forEach(function(route) { drawRouteObject(route, false); });
+        drawRouteObject(routeResult.bestRoute, true);
+        var distanceText = routeResult.bestRoute && routeResult.bestRoute.distance ? Math.round(routeResult.bestRoute.distance) + " px" : "mock distance";
+        document.getElementById("route-text").innerHTML = "Best route <strong>" + routeResult.bestRoute.routeId + "</strong> leads to <strong>" + (routeResult.bestRoute.exitId || "safe exit") + "</strong>. Distance: <strong>" + distanceText + "</strong>. Alternatives: " + ((routeResult.alternativeRoutes || []).length) + ".";
+        document.getElementById("explanation-text").textContent = "This route avoids hard obstacles, disabled elevator areas, non-selected candidate areas, and the fire zone. Route generated by Python algorithm later.";
+      }
+
+      function animatePolyline(points) {
+        if (!points || points.length < 2 || userAnimating) return;
+        userAnimating = true;
+        var oldUser = document.getElementById("user-marker"); if (oldUser) oldUser.remove();
+        var animLayer = getLayer("animation-layer"); if (!animLayer) return;
+        animLayer.innerHTML = "";
+        var user = createSvgElement("g", { id: "animated-user" });
+        user.innerHTML = `<circle r="19" fill="#3b82f6" stroke="white" stroke-width="3" filter="url(#glowFilter)"/><circle cy="-5" r="6" fill="white"/><ellipse cy="6" rx="7" ry="5" fill="white"/>`;
+        user.setAttribute("transform", "translate(" + points[0][0] + "," + points[0][1] + ")");
+        animLayer.appendChild(user);
+        var i = 0;
+        function moveNext() {
+          i++;
+          if (i >= points.length) { userAnimating = false; sparkle(points[points.length - 1]); return; }
+          var from = points[i-1], to = points[i], segDistance = distance(from, to), duration = Math.max(520, Math.min(1350, segDistance * 3.2));
+          var startTime = performance.now();
+          function step(now) {
+            var t = Math.min((now - startTime) / duration, 1);
+            var eased = 1 - Math.pow(1 - t, 3);
+            user.setAttribute("transform", "translate(" + (from[0] + (to[0]-from[0])*eased) + "," + (from[1] + (to[1]-from[1])*eased) + ")");
+            if (t < 1) requestAnimationFrame(step); else moveNext();
+          }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(moveNext);
+      }
+
+      function sparkle(point) {
+        var animLayer = getLayer("animation-layer"); if (!animLayer) return;
+        for (var i = 0; i < 3; i++) {
+          var c = createSvgElement("circle", { cx: point[0], cy: point[1], r: 24 + i*10, fill: "none", stroke: i === 0 ? "#22c55e" : "#bbf7d0", "stroke-width": "5", opacity: "0.75", class: "success-sparkle" });
+          c.style.animationDelay = (i * 0.12) + "s";
+          animLayer.appendChild(c);
+          setTimeout((function(el) { return function() { if (el.parentNode) el.parentNode.removeChild(el); }; })(c), 1200);
+        }
+      }
+
+      function animateBest() { if (currentRouteResult && currentRouteResult.bestRoute) animatePolyline(currentRouteResult.bestRoute.points); }
+
+      function buildMockRoute(startNodeId, fireNodeId) {
+        var start = nodeIndex[startNodeId];
+        if (!start) return null;
+        var exits = (geometry.exits || []).filter(function(exit) { return exit.id !== fireNodeId; }).map(function(exit) {
+          return { id: exit.id, point: exit.point, type: exit.type, label: exit.label };
+        });
+        var stair = nodeIndex["F1_STAIR_ATRIUM"], atrium = nodeIndex["F1_ATRIUM_WALKABLE"];
+        var guide = atrium ? atrium.point : (stair ? stair.point : [555, 375]);
+        exits.sort(function(a, b) { return distance(start.point, a.point) - distance(start.point, b.point); });
+        var bestExit = exits[0], alt1 = exits[1] || exits[0], alt2 = exits[2] || exits[0];
+
+        function chooseGroupGate(exit) {
+          var area = start.area || {};
+          var gates = area.accessPoints || [area.accessPoint || start.point];
+          if (!gates.length) return start.point;
+          if (exit && exit.id === "F1_EXIT_LEFT") return gates[0];
+          if (exit && exit.id === "F1_EXIT_RIGHT") return gates[gates.length - 1];
+          return gates.reduce(function(best, pt) {
+            return distance(pt, exit.point) < distance(best, exit.point) ? pt : best;
+          }, gates[0]);
+        }
+
+        function makeRoute(routeId, exit, kind) {
+          var points;
+          if (startNodeId === "F1_GROUP_STUDY_ROOM") {
+            var gate = chooseGroupGate(exit);
+            var corridorY = gate[1] < 830 ? 760 : 790;
+            if (kind === "direct") {
+              points = [gate, [gate[0], corridorY], [Math.min(guide[0], 520), corridorY], [exit.point[0], Math.max(guide[1], 250)], exit.point];
+            } else if (kind === "atrium") {
+              points = [gate, [gate[0], corridorY], guide, exit.point];
+            } else {
+              points = [gate, [gate[0], corridorY], [320, 760], guide, exit.point];
+            }
+          } else if (kind === "direct") {
+            var laneY = Math.max(guide[1], Math.min(start.point[1], 650));
+            points = [start.point, [start.point[0], laneY], [exit.point[0], laneY], exit.point];
+          } else if (kind === "atrium") {
+            points = [start.point, guide, exit.point];
+          } else {
+            points = [start.point, [Math.min(start.point[0], 540), Math.max(300, Math.min(start.point[1], 760))], guide, exit.point];
+          }
+          var total = 0;
+          for (var i = 1; i < points.length; i++) total += distance(points[i - 1], points[i]);
+          return { routeId: routeId, points: points, distance: total, isBest: routeId === "A", exitId: exit.id };
+        }
+
+        return {
+          status: "success",
+          source: "mock_frontend_placeholder_for_future_flask_api",
+          startNodeId: startNodeId,
+          fireNodeId: fireNodeId,
+          bestRoute: makeRoute("A", bestExit, "direct"),
+          alternativeRoutes: [
+            makeRoute("B", alt1, "atrium"),
+            makeRoute("C", alt2, "bypass")
+          ]
+        };
+      }
+
+      function updateScenarioText() {
+        var el = document.getElementById("scenario-text"); if (!el) return;
+        var startLabel = currentStartNodeId && nodeIndex[currentStartNodeId] ? nodeIndex[currentStartNodeId].label : "not selected";
+        var fireLabel = currentFireNodeId && nodeIndex[currentFireNodeId] ? nodeIndex[currentFireNodeId].label : "not selected";
+        var extra = currentStartNodeId === "F1_GROUP_STUDY_ROOM" ? "<br>Group Study routes must pass through one of the two outer group access points." : "<br>Route begins from the brown access point.";
+        el.innerHTML = "User: <strong>" + startLabel + "</strong><br>Fire detected at: <strong>" + fireLabel + "</strong>" + extra;
+      }
+
+      function getCandidateNodeIds() { return (geometry.candidateAreas || []).map(function(area) { return area.nodeId; }); }
+
+      return {
+        renderGeometry: renderGeometry,
+        drawRouteResult: drawRouteResult,
+        reset: reset,
+        resetRoutes: resetRoutes,
+        animatePolyline: animatePolyline,
+        animateBest: animateBest,
+        setScenario: setScenario,
+        buildMockRoute: buildMockRoute,
+        getCandidateNodeIds: getCandidateNodeIds,
+        getGeometry: function() { return geometry; },
+        highlightRoute: function(routeId) {
+          var selected = document.getElementById("route-" + routeId); if (!selected) return;
+          document.querySelectorAll("#routes-layer polyline").forEach(function(line) { line.setAttribute("class", "alt-route"); });
+          selected.setAttribute("class", "best-route");
+        },
+        animateRoute: function(routeId) {
+          var route = null;
+          if (currentRouteResult && currentRouteResult.bestRoute && currentRouteResult.bestRoute.routeId === routeId) route = currentRouteResult.bestRoute;
+          if (!route && currentRouteResult) route = (currentRouteResult.alternativeRoutes || []).find(function(r) { return r.routeId === routeId; });
+          if (route) animatePolyline(route.points);
+        },
+        animateUserAlongRoute: function(routeId) { this.animateRoute(routeId); }
+      };
+    })();
+
+
+/* =========================================================
+   SMARTFLAME FLOOR 1 INTEGRATED APP LOGIC
+   ---------------------------------------------------------
+   Keeps the original SmartFlame UI flow, but uses the final
+   Floor 1 JSON-driven map module instead of four-floor maps.
+   ========================================================= */
+const STORAGE_KEYS = { feedback: 'smartflame_floor1_feedback_v2' };
+const FLOOR_CODE = 'F1';
+
+const state = {
+  currentSection: 'home',
+  selectedFloor: FLOOR_CODE,
+  selectedLocation: '',
+  fireNode: '',
+  scenario: null,
+  routeResults: [],
+  latestRawRouteResult: null,
+  selectedBestRouteId: 'A',
+  currentRating: 0,
+  lastFireByStart: {}
+};
+
+function $(id){ return document.getElementById(id); }
+function getFeedbackData(){ try{return JSON.parse(localStorage.getItem(STORAGE_KEYS.feedback)) || [];} catch(e){return [];} }
+function saveFeedbackData(data){ localStorage.setItem(STORAGE_KEYS.feedback, JSON.stringify(data)); }
+function floorCodeToLabel(){ return 'First Floor'; }
+function formatDate(iso){ return new Date(iso).toLocaleString(); }
+function average(arr){ return arr.length ? arr.reduce((s,v)=>s+v,0)/arr.length : 0; }
+function escapeHtml(str=''){ return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function getCandidateAreas(){ return FLOOR1_GEOMETRY.candidateAreas || []; }
+function nodeLabel(nodeId){ const area = getCandidateAreas().find(a=>a.nodeId===nodeId); return area ? area.label : nodeId; }
+function getFeedbackStatsForRoute(routeId){
+  const feedback = getFeedbackData().filter(item => item.floor === FLOOR_CODE && item.selectedRoute === routeId);
+  const ratings = feedback.map(item => Number(item.rating) || 0).filter(v => v > 0);
+  return {
+    count: feedback.length,
+    averageRating: ratings.length ? average(ratings) : 0,
+    latestRating: ratings.length ? ratings[0] : 0
+  };
+}
+function getAverageRatingForRoute(routeId){ return getFeedbackStatsForRoute(routeId).averageRating; }
+function getPointForNode(nodeId){
+  const area = getCandidateAreas().find(a => a.nodeId === nodeId);
+  if(!area) return null;
+  return area.primaryAccessPoint || area.accessPoint || (area.accessPoints && area.accessPoints[0]) || null;
+}
+function minDistanceFromRouteToPoint(points, target){
+  if(!points || !points.length || !target) return Infinity;
+  return Math.min(...points.map(p => Math.hypot(p[0] - target[0], p[1] - target[1])));
+}
+
+function showSection(sectionId){
+  document.querySelectorAll('.section').forEach(sec=>sec.classList.remove('active'));
+  $(sectionId).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(btn=>btn.classList.toggle('active', btn.dataset.section === sectionId));
+  state.currentSection = sectionId;
+  if(sectionId === 'feedbackData') renderFeedbackTable();
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>showSection(btn.dataset.section)));
+$('startBtn').addEventListener('click',()=>showSection('input'));
+
+function populateLocationSelect(){
+  $('locationSelect').innerHTML = getCandidateAreas().map(area => `<option value="${area.nodeId}">${escapeHtml(area.label)}</option>`).join('');
+  $('locationSelect').value = getCandidateAreas()[0]?.nodeId || '';
+  state.selectedLocation = $('locationSelect').value;
+}
+function renderSamplePointList(){
+  $('samplePointList').innerHTML = `<div class="chip-list">${getCandidateAreas().map(area => `<span class="chip">${escapeHtml(area.nodeId)}</span>`).join('')}</div>`;
+}
+$('locationSelect').addEventListener('change', e=>{ state.selectedLocation = e.target.value; });
+
+function randomIndex(max){
+  if(max <= 1) return 0;
+  if(window.crypto && crypto.getRandomValues){
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+function randomFireNode(excludeNodeId){
+  const candidates = getCandidateAreas().map(a=>a.nodeId).filter(id=>id !== excludeNodeId);
+  if(!candidates.length) return '';
+  const previous = state.lastFireByStart[excludeNodeId];
+  const pool = candidates.length > 1 ? candidates.filter(id => id !== previous) : candidates;
+  const picked = pool[randomIndex(pool.length)];
+  state.lastFireByStart[excludeNodeId] = picked;
+  return picked;
+}
+
+function convertRouteForCards(routeResult){
+  if(!routeResult || routeResult.status !== 'success') return [];
+  const all = [routeResult.bestRoute].concat(routeResult.alternativeRoutes || []).filter(Boolean);
+  const firePoint = getPointForNode(state.scenario && state.scenario.fire);
+
+  return all.map(route => {
+    const stats = getFeedbackStatsForRoute(route.routeId);
+    const avgForScoring = stats.count ? stats.averageRating : 3;
+    const distanceValue = Number((route.distance || 0).toFixed(2));
+    const stairPenalty = route.exitId === 'F1_STAIR_ATRIUM' ? 8 : 0;
+    const fireDistance = minDistanceFromRouteToPoint(route.points, firePoint);
+    const fireProximityPenalty = Number((fireDistance < 180 ? (180 - fireDistance) / 8 : 0).toFixed(2));
+    const safetyPenalty = Number((stairPenalty + fireProximityPenalty).toFixed(2));
+
+    // Higher recommendationScore means better ranking.
+    // Before any feedback exists, distance and safety dominate.
+    // After feedback exists, average rating can push routes upward or downward.
+    const distanceComponent = Math.max(0, 100 - distanceValue * 0.06);
+    const safetyComponent = Math.max(0, 100 - safetyPenalty * 6);
+    const ratingComponent = avgForScoring * 16;
+    const evidenceBonus = Math.min(stats.count, 5) * 1.5;
+    const recommendationScore = Number((distanceComponent * 0.42 + safetyComponent * 0.23 + ratingComponent * 0.32 + evidenceBonus).toFixed(2));
+
+    return {
+      routeId: route.routeId,
+      name: 'Route ' + route.routeId,
+      explanation: route.routeId === routeResult.bestRoute.routeId ? 'Recommended coordinate route generated from the Floor 1 geometry map.' : 'Alternative coordinate route for comparison.',
+      distanceScore: distanceValue,
+      safetyPenalty,
+      fireProximityPenalty,
+      averageUserRating: Number(stats.averageRating.toFixed(2)),
+      feedbackCount: stats.count,
+      recommendationScore,
+      finalScore: recommendationScore,
+      exitId: route.exitId,
+      points: route.points,
+      raw: route
+    };
+  }).sort((a,b)=> b.recommendationScore - a.recommendationScore || a.distanceScore - b.distanceScore);
+}
+
+function rebuildRouteResultFromRankedCards(cards){
+  const best = cards[0];
+  const alternatives = cards.slice(1);
+  return {
+    status: 'success',
+    bestRoute: { routeId: best.routeId, points: best.points, distance: best.distanceScore, isBest: true, exitId: best.exitId },
+    alternativeRoutes: alternatives.map(r => ({ routeId: r.routeId, points: r.points, distance: r.distanceScore, isBest: false, exitId: r.exitId }))
+  };
+}
+
+function generateScenario(){
+  const startNodeId = $('locationSelect').value;
+  if(!startNodeId){ alert('Please select a current location.'); return; }
+  $('scenarioLoader').classList.add('active');
+  $('scenarioSummary').innerHTML = '';
+  setTimeout(()=>{
+    const fireNodeId = randomFireNode(startNodeId);
+    state.fireNode = fireNodeId;
+    state.scenario = { floor:FLOOR_CODE, start:startNodeId, fire:fireNodeId };
+
+    SmartFlameMap.renderGeometry(FLOOR1_GEOMETRY);
+    SmartFlameMap.setScenario(startNodeId, fireNodeId);
+    const mock = SmartFlameMap.buildMockRoute(startNodeId, fireNodeId);
+    state.latestRawRouteResult = mock;
+    state.routeResults = convertRouteForCards(mock);
+    state.selectedBestRouteId = state.routeResults[0]?.routeId || 'A';
+    const rankedResult = rebuildRouteResultFromRankedCards(state.routeResults);
+    SmartFlameMap.drawRouteResult(rankedResult);
+
+    $('scenarioLoader').classList.remove('active');
+    $('scenarioSummary').innerHTML = `<div class="card" style="padding:14px;border-radius:16px;background:#fffaf7;border:1px solid #ffe0cf;"><div><strong>Generated Scenario</strong></div><div class="mini-note" style="margin-top:8px;line-height:1.8">Floor: <strong>First Floor</strong><br>Start: <strong>${escapeHtml(nodeLabel(startNodeId))}</strong><br>Fire: <strong>${escapeHtml(nodeLabel(fireNodeId))}</strong></div></div>`;
+    renderSimulation();
+    showSection('simulation');
+    setTimeout(()=>SmartFlameMap.animateBest(), 450);
+  }, 650);
+}
+
+$('generateScenarioBtn').addEventListener('click', generateScenario);
+$('rerunBtn').addEventListener('click', ()=>{ showSection('input'); setTimeout(generateScenario, 100); });
+$('goFeedbackBtn').addEventListener('click', ()=>{ if(!state.scenario){ alert('Please generate a scenario first.'); return; } renderFeedbackSection(); showSection('feedback'); });
+
+function renderScenarioCard(){
+  const s = state.scenario;
+  if(!s) return;
+  $('simScenarioCard').innerHTML = `<div class="chip-list"><span class="chip">🏢 First Floor</span><span class="chip">📍 ${escapeHtml(nodeLabel(s.start))}</span><span class="chip">🔥 ${escapeHtml(nodeLabel(s.fire))}</span><span class="chip">🗺️ JSON map</span></div><div style="margin-top:14px;line-height:1.75;color:var(--muted)">The map is now the final Floor 1 geometry module. Candidate rooms connect through brown access points, and routes are drawn from coordinate points.</div>`;
+}
+
+function renderRouteCards(){
+  const bestId = state.selectedBestRouteId;
+  $('routeCards').innerHTML = state.routeResults.map((r, idx) => {
+    const best = r.routeId === bestId;
+    const ratingLabel = r.feedbackCount ? `${r.averageUserRating} / 5 (${r.feedbackCount})` : 'No data yet';
+    return `<div class="route-card ${best ? 'best' : ''}" data-route-id="${r.routeId}"><div class="route-head"><div><strong><span class="rank-number">${idx+1}</span>${escapeHtml(r.name)}</strong><div class="small">${best ? '⭐ Top Recommended Now' : '✨ Alternative Route'} · sorted by feedback score</div></div><div class="route-badges"><span class="badge ${best ? 'star' : 'alt'}">${best ? '⭐ Recommended' : '🛣️ Option'}</span><span class="badge safe">Score ${r.recommendationScore}</span></div></div><div class="score-row"><div class="score-box">Approx. Distance<strong>${r.distanceScore}</strong></div><div class="score-box">Safety Penalty<strong>${r.safetyPenalty}</strong></div><div class="score-box">Avg. Rating<strong>${ratingLabel}</strong></div><div class="score-box">Recommendation Score<strong>${r.recommendationScore}</strong></div></div><div class="small" style="line-height:1.6"><strong>${r.routeId}</strong>: ${escapeHtml(r.explanation)} Exit: ${escapeHtml(r.exitId || '')}<br>Higher recommendation score = higher route ranking. New feedback will re-sort this panel automatically.</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary" type="button" onclick="selectRoute('${r.routeId}')">Highlight</button><button class="btn btn-success" type="button" onclick="SmartFlameMap.animateRoute('${r.routeId}')">Animate</button></div></div>`;
+  }).join('');
+}
+
+function selectRoute(routeId){
+  state.selectedBestRouteId = routeId;
+  SmartFlameMap.highlightRoute(routeId);
+  renderRouteCards();
+}
+
+function renderSimulation(){
+  renderScenarioCard();
+  renderRouteCards();
+}
+
+function renderStarPicker(){
+  const wrap = $('starWrap');
+  wrap.innerHTML = '';
+  for(let i=1;i<=5;i++){
+    const btn = document.createElement('button');
+    btn.className = 'star-btn' + (i <= state.currentRating ? ' active' : '');
+    btn.innerHTML = '⭐';
+    btn.type = 'button';
+    btn.addEventListener('click', ()=>{ state.currentRating = i; renderStarPicker(); });
+    wrap.appendChild(btn);
+  }
+}
+
+function renderFeedbackSection(){
+  if(!state.scenario) return;
+  $('feedbackRouteSelect').innerHTML = state.routeResults.map(r => `<option value="${r.routeId}">Route ${r.routeId}</option>`).join('');
+  $('feedbackRouteSelect').value = state.selectedBestRouteId || state.routeResults[0]?.routeId || 'A';
+  state.currentRating = 0;
+  $('commentInput').value = '';
+  $('feedbackMessage').innerHTML = '';
+  renderStarPicker();
+  const s = state.scenario;
+  $('feedbackSummary').innerHTML = `<div class="chip-list"><span class="chip">🏢 First Floor</span><span class="chip">📍 ${escapeHtml(nodeLabel(s.start))}</span><span class="chip">🔥 ${escapeHtml(nodeLabel(s.fire))}</span><span class="chip">⭐ Current top route ${state.selectedBestRouteId}</span></div><div style="margin-top:14px;line-height:1.7;color:var(--muted)">The demo route has reached an exit. Your rating will immediately update the route ranking score and re-sort the recommendation panel.</div>`;
+}
+
+$('submitFeedbackBtn').addEventListener('click', ()=>{
+  if(!state.scenario){ alert('No simulation scenario found.'); return; }
+  if(state.currentRating < 1){ alert('Please select a star rating.'); return; }
+  const selectedRoute = $('feedbackRouteSelect').value;
+  const route = state.routeResults.find(r => r.routeId === selectedRoute) || state.routeResults[0];
+  const entry = {
+    time: new Date().toISOString(), floor: FLOOR_CODE, startLocation: state.scenario.start, fireLocation: state.scenario.fire,
+    selectedRoute, rating: state.currentRating, comment: $('commentInput').value.trim(), routeScore: route ? route.finalScore : null
+  };
+  const data = getFeedbackData();
+  data.unshift(entry); saveFeedbackData(data);
+
+  if(state.latestRawRouteResult){
+    state.routeResults = convertRouteForCards(state.latestRawRouteResult);
+    state.selectedBestRouteId = state.routeResults[0]?.routeId || selectedRoute;
+    const rankedResult = rebuildRouteResultFromRankedCards(state.routeResults);
+    SmartFlameMap.drawRouteResult(rankedResult);
+    renderRouteCards();
+  }
+
+  $('feedbackMessage').innerHTML = `<div class="card" style="padding:14px;border-radius:16px;background:#eefcf3;border:1px solid #ccefd8;color:#18794e;">Thank you! Your feedback has been saved. The route panel is now re-ranked: higher-rated routes move upward.</div>`;
+  renderFeedbackTable();
+});
+
+function renderFeedbackRankingPanel(){
+  const panel = $('feedbackRankingPanel');
+  if(!panel) return;
+  const routes = ['A','B','C'].map(routeId => {
+    const stats = getFeedbackStatsForRoute(routeId);
+    return { routeId, ...stats };
+  }).sort((a,b)=> b.averageRating - a.averageRating || b.count - a.count || a.routeId.localeCompare(b.routeId));
+
+  if(!routes.some(r => r.count > 0)){
+    panel.innerHTML = `<div class="feedback-rank-card" style="grid-column:1/-1;color:var(--muted);">No route feedback yet. After users rate routes, this ranking will automatically sort higher-rated routes first.</div>`;
+    return;
+  }
+  panel.innerHTML = routes.map((r, idx) => `<div class="feedback-rank-card ${idx===0 && r.count ? 'best' : ''}"><div><span class="rank-number">${idx+1}</span><strong>Route ${r.routeId}</strong></div><div class="small" style="margin-top:8px;line-height:1.6;">Average rating: <strong>${r.count ? r.averageRating.toFixed(2) + ' / 5' : 'No data'}</strong><br>Feedback records: <strong>${r.count}</strong></div></div>`).join('');
+}
+
+function renderFeedbackTable(){
+  const rows = getFeedbackData();
+  renderFeedbackRankingPanel();
+  const tbody = $('feedbackTableBody');
+  if(!rows.length){ tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No demo feedback saved yet.</td></tr>`; return; }
+  const sortedRows = rows.slice().sort((a,b)=> Number(b.rating||0) - Number(a.rating||0) || new Date(b.time) - new Date(a.time));
+  tbody.innerHTML = sortedRows.map(item => `<tr><td>${formatDate(item.time)}</td><td>First Floor</td><td>${escapeHtml(nodeLabel(item.startLocation))}</td><td>${escapeHtml(nodeLabel(item.fireLocation))}</td><td>${escapeHtml(item.selectedRoute)}</td><td>${escapeHtml(String(item.rating))}</td><td>${escapeHtml(item.comment || '')}</td><td>${escapeHtml(String(item.routeScore ?? ''))}</td></tr>`).join('');
+}
+
+$('clearDataBtn').addEventListener('click', ()=>{ if(confirm('Clear all demo feedback data from localStorage?')){ localStorage.removeItem(STORAGE_KEYS.feedback); renderFeedbackTable(); alert('Demo data cleared.'); } });
+
+function initialiseApp(){
+  populateLocationSelect();
+  renderSamplePointList();
+  renderFeedbackTable();
+  SmartFlameMap.renderGeometry(FLOOR1_GEOMETRY);
+  const first = getCandidateAreas()[0]?.nodeId || '';
+  const second = getCandidateAreas()[1]?.nodeId || first;
+  SmartFlameMap.setScenario(first, second);
+}
+
+document.addEventListener('DOMContentLoaded', initialiseApp);
+
+</script>
+</body>
+</html>
