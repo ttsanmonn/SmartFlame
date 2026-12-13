@@ -12,7 +12,6 @@ The current public release is an educational first-floor library evacuation simu
 
 | Milestone | Evidence |
 | --- | --- |
-| Academic origin | EBIS3033 — Programming for Business Applications, five-member group project, May 2026 |
 | Original technical prototype | React, Python/FastAPI, JSON graph data, graph-based risk modeling and A*-style route search |
 | Technical verification | 23 pytest cases passed in the coursework implementation, as documented in the final report |
 | Product exploration | Investment competition pitch, May 2026; proposed indoor safety and everyday navigation service |
@@ -53,7 +52,7 @@ This experience helped explain why creating reliable indoor navigation is diffic
 
 ## 3. Academic development: the technical prototype
 
-SmartFlame originated as a five-person group project for EBIS3033. The coursework implementation focused on transforming a realistic business decision-support problem into a testable web application.
+SmartFlame originated as a five-person group project for coursework. The coursework implementation focused on transforming a realistic business decision-support problem into a testable web application.
 
 | Component | Coursework implementation |
 | --- | --- |
